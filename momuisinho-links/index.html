@@ -264,8 +264,7 @@
 <script>
 /* ─────────────────────────────────────────────────────────────
    편별 데이터
-   · published: false → 페이지에 나오지 않음. 공개되면 true로 바꾸면 카드가 바로 나타납니다.
-     (미리 보려면 주소 뒤에 ?all=1 을 붙이면 예약분까지 보입니다.)
+   · published: false → '공개 예정' 카드로 목록 뒤에 표시(영상 보기 버튼 없음). 공개되면 true로 바꾸면 맨 앞 최신 공개순으로 올라옵니다.
    · date: 유튜브 공개일(확인된 편만 기록). 없으면 편수 역순으로 정렬됩니다.
    · 모든 링크는 주희님 쿠팡 파트너스 계정(lptag=AF4242160) 링크이며 2026-12-29에 58개 전부 302·lptag를 다시 확인했습니다.
    ───────────────────────────────────────────────────────────── */
@@ -565,7 +564,6 @@ const EPISODES = [
 ];
 
 const KIND_LABEL = {supp:'영양제', food:'먹거리', life:'생활용품'};
-const showAll = new URLSearchParams(location.search).get('all') === '1';
 
 const listEl = document.getElementById('list');
 const countEl = document.getElementById('count');
@@ -584,7 +582,7 @@ const fmtDate = iso => {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 function pool(){
-  const base = EPISODES.filter(e => showAll || e.published !== false);
+  const base = EPISODES.slice();   /* 공개분을 앞에, 예약분은 '공개 예정' 카드로 뒤에 */
   return base.sort((a,b) => {
     const au = a.published === false, bu = b.published === false;
     if (au !== bu) return au ? 1 : -1;                 // 공개분 먼저, 예약분은 뒤로
@@ -628,7 +626,7 @@ function card(e){
           쿠팡에서 보기
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13M12.5 5.5 19 12l-6.5 6.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
-        ${e.video ? `<a class="btn watch" href="https://youtube.com/shorts/${e.video}" target="_blank" rel="noopener">영상 보기</a>` : ''}
+        ${e.video && !isUpcoming ? `<a class="btn watch" href="https://youtube.com/shorts/${e.video}" target="_blank" rel="noopener">영상 보기</a>` : ''}
       </div>
     </article>`;
 }
@@ -640,10 +638,11 @@ function render(){
   listEl.innerHTML = rows.length ? rows.map(card).join('') : `
     <div class="empty"><b>해당하는 편이 없습니다</b>편수나 제품 이름으로 다시 찾아보세요.<br>예: 20, 비타민D, 혈압</div>`;
 
-  const total = pool().length;
+  const all = pool(), total = all.length;
+  const upcoming = all.filter(e => e.published === false).length;
   countEl.innerHTML = q || kind !== 'all'
     ? `검색 결과 <b>${rows.length}</b>편 <span style="color:#AEB9C2">/ 전체 ${total}편</span>`
-    : `전체 <b>${total}</b>편 · 최신 공개순`;
+    : `전체 <b>${total}</b>편 · 공개 ${total - upcoming} · 공개 예정 ${upcoming}`;
 
   fieldEl.classList.toggle('has-value', q.length > 0);
 }
